@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vita2MIC Config</title>
+  <style>
+    :root { font-family: system-ui, sans-serif; background: #12121a; color: #e8e8f0; }
+    body { max-width: 520px; margin: 2rem auto; padding: 0 1rem; }
+    h1 { font-size: 1.4rem; }
+    label { display: block; margin-top: 1rem; font-size: 0.9rem; color: #aab; }
+    input { width: 100%; padding: 0.5rem; margin-top: 0.25rem; box-sizing: border-box;
+            background: #1e1e2a; border: 1px solid #334; color: #fff; border-radius: 4px; }
+    button { margin-top: 1.5rem; padding: 0.6rem 1.2rem; background: #3a7; color: #fff;
+             border: none; border-radius: 4px; cursor: pointer; }
+    button:hover { background: #4b8; }
+    #status { margin-top: 1rem; font-size: 0.85rem; color: #8af; }
+    .err { color: #f66; }
+  </style>
+</head>
+<body>
+  <h1>Vita2MIC Configuration</h1>
+  <p>Point your browser at the Vita IP, e.g. <code>http://192.168.1.50:8080</code></p>
+
+  <label>Vita IP (for API)
+    <input id="vitaHost" placeholder="192.168.1.50" value="">
+  </label>
+  <label>HTTP port
+    <input id="httpPort" type="number" value="8080">
+  </label>
+  <label>PC target IP
+    <input id="pcIp" placeholder="192.168.1.20">
+  </label>
+  <label>UDP port
+    <input id="pcPort" type="number" value="9011">
+  </label>
+  <label>Gain
+    <input id="gain" type="number" step="0.25" min="0" max="4" value="1">
+  </label>
+  <label>
+    <input id="muted" type="checkbox"> Muted
+  </label>
+
+  <button id="loadBtn">Load from Vita</button>
+  <button id="saveBtn">Save to Vita</button>
+  <div id="status"></div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const status = (msg, err) => {
+      $('status').textContent = msg;
+      $('status').className = err ? 'err' : '';
+    };
+
+    function baseUrl() {
+      const host = $('vitaHost').value.trim();
+      const port = $('httpPort').value || 8080;
+      if (!host) throw new Error('Enter Vita IP');
+      return `http://${host}:${port}`;
+    }
+
+    $('loadBtn').onclick = async () => {
+      try {
+        const r = await fetch(`${baseUrl()}/config`);
+        const cfg = await r.json();
+        $('pcIp').value = cfg.target?.ip || '';
+        $('pcPort').value = cfg.target?.port || 9011;
+        $('gain').value = cfg.audio?.gain ?? 1;
+        $('muted').checked = !!cfg.audio?.muted;
+        $('httpPort').value = cfg.httpPort || 8080;
+        status('Loaded.');
+      } catch (e) { status(e.message, true); }
+    };
+
+    $('saveBtn').onclick = async () => {
+      try {
+        const body = {
+          version: 1,
+          target: { ip: $('pcIp').value.trim(), port: +$('pcPort').value },
+          audio: {
+            grain: 512,
+            sampleRate: 16000,
+            gain: +$('gain').value,
+            muted: $('muted').checked
+          },
+          jitterMs: 96,
+          httpPort: +$('httpPort').value
+        };
+        const r = await fetch(`${baseUrl()}/config`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        if (!r.ok) throw new Error('Save failed');
+        status('Saved. Vita applies changes live.');
+      } catch (e) { status(e.message, true); }
+    };
+  </script>
+</body>
+</html>

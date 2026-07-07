@@ -1,0 +1,33 @@
+stages:
+  - build
+
+variables:
+  GIT_SUBMODULE_STRATEGY: none
+
+build:linux-pc:
+  stage: build
+  image: fedora:42
+  before_script:
+    - dnf install -y gcc-c++ cmake pkg-config pipewire-devel git
+  script:
+    - cd pc
+    - mkdir -p build && cd build
+    - cmake ..
+    - make -j$(nproc)
+  artifacts:
+    paths:
+      - pc/build/vita2mic-pc
+    expire_in: 1 week
+
+# Vita VPK build requires VitaSDK toolchain on a runner with VITASDK set.
+# Uncomment and configure when a VitaSDK runner is available:
+#
+# build:vita:
+#   stage: build
+#   script:
+#     - cd vita && mkdir -p build && cd build
+#     - cmake ..
+#     - make
+#   artifacts:
+#     paths:
+#       - vita/build/Vita2MIC.vpk

@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "target": { "ip": "192.168.1.20", "port": 9011 },
+  "audio": { "grain": 512, "sampleRate": 16000, "gain": 1.0, "muted": false },
+  "jitterMs": 96,
+  "httpPort": 8080
+}

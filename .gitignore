@@ -1,0 +1,20 @@
+# Build artifacts
+vita/build/
+vita/*.vpk
+vita/*.self
+pc/build/
+pc/vita2mic-pc
+pc/vita2mic-pc.exe
+
+# IDE / editor
+.vscode/
+.idea/
+*.swp
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Netlify (workspace rule)
+.netlify/
