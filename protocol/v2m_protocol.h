@@ -30,7 +30,7 @@ extern "C" {
 #define V2M_DEFAULT_PORT   9011
 
 /* Grain capture Vita par defaut (samples). */
-#define V2M_DEFAULT_GRAIN  512
+#define V2M_DEFAULT_GRAIN  256
 #define V2M_DEFAULT_RATE   16000
 #define V2M_DEFAULT_BITS   16
 #define V2M_DEFAULT_CH     1

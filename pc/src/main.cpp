@@ -16,6 +16,10 @@ extern "C" {
 #include <thread>
 #include <vector>
 
+#if defined(V2M_HAVE_PIPEWIRE) && !defined(_WIN32)
+#include <cstdlib>
+#endif
+
 #ifdef _WIN32
 #include <winsock2.h>
 #endif
@@ -33,6 +37,7 @@ static void print_usage(const char *argv0)
         "  --channels N        Output channels (default 2)\n"
         "  --jitter N          Jitter buffer packets (default 3)\n"
         "  --device NAME       Output device name substring\n"
+        "  --set-default       Set Vita2MIC as default input (Linux/Pulse)\n"
         "  --list-devices      List available output devices and exit\n",
         argv0, V2M_DEFAULT_PORT);
 }
@@ -44,6 +49,7 @@ int main(int argc, char **argv)
     int out_channels = 2;
     size_t jitter_packets = 3;
     std::string device_name;
+    bool set_default = false;
 
     for (int i = 1; i < argc; ++i) {
         if (std::strcmp(argv[i], "--port") == 0 && i + 1 < argc)
@@ -56,6 +62,8 @@ int main(int argc, char **argv)
             jitter_packets = static_cast<size_t>(std::atoi(argv[++i]));
         else if (std::strcmp(argv[i], "--device") == 0 && i + 1 < argc)
             device_name = argv[++i];
+        else if (std::strcmp(argv[i], "--set-default") == 0)
+            set_default = true;
         else if (std::strcmp(argv[i], "--help") == 0 ||
                  std::strcmp(argv[i], "-h") == 0) {
             print_usage(argv[0]);
@@ -105,6 +113,21 @@ int main(int argc, char **argv)
 
     std::cout << "Vita2MIC PC receiver listening on UDP " << port
               << " via " << output->backend_name() << std::endl;
+
+#if defined(V2M_HAVE_PIPEWIRE) && !defined(_WIN32)
+    if (set_default) {
+        int rc = std::system("pactl set-default-source vita2mic");
+        if (rc == 0)
+            std::cout << "Default input set to vita2mic" << std::endl;
+        else
+            std::cerr << "Could not set default source (is pipewire-pulse installed?)"
+                      << std::endl;
+    }
+    std::cout << "Audacity/ALSA tip: select recording device \"pipewire\" or "
+                 "\"default\" (not \"Vita2MIC\").\n"
+              << "Run with --set-default or: pactl set-default-source vita2mic"
+              << std::endl;
+#endif
 
     auto last_log = std::chrono::steady_clock::now();
 

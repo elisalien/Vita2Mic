@@ -92,9 +92,10 @@ void v2m_ui_draw(vita2d_pgf *font, const V2M_UiState *st)
 
     if (st->audio_ok && st->audio) {
         snprintf(line, sizeof(line),
-                 "Micro : %s grain=%d  |  lectures OK=%u err=%u",
+                 "Micro : %s grain=%d  |  OK=%u busy=%u err=%u",
                  v2m_audio_port_label(st->audio->port_type),
-                 st->audio->grain, st->audio->reads_ok, st->audio->read_errors);
+                 st->audio->grain, st->audio->reads_ok,
+                 st->audio->read_busy, st->audio->read_errors);
         vita2d_pgf_draw_text(font, x, y, RGBA8(160, 180, 210, 255), 0.85f, line);
         y += 20;
     }
@@ -111,6 +112,10 @@ void v2m_ui_draw(vita2d_pgf *font, const V2M_UiState *st)
         snprintf(line, sizeof(line), "ERREUR micro (code 0x%08X)",
                  st->audio ? st->audio->open_error : 0);
         vita2d_pgf_draw_text(font, x, y, RGBA8(255, 90, 90, 255), 0.95f, line);
+        y += 22;
+    } else if (st->audio && st->audio->hw_disabled) {
+        vita2d_pgf_draw_text(font, x, y, RGBA8(255, 90, 90, 255), 0.95f,
+                             "Micro coupe : menu rapide PS > decocher Desactiver le micro");
         y += 22;
     } else if (st->audio && st->audio->read_errors > 0) {
         snprintf(line, sizeof(line), "Lectures micro en echec (dernier 0x%08X)",
@@ -129,6 +134,8 @@ void v2m_ui_draw(vita2d_pgf *font, const V2M_UiState *st)
 
     vita2d_pgf_draw_text(font, x, SCREEN_H - 52, RGBA8(150, 150, 160, 255),
                          0.85f, "CROIX = envoi   CARRE = mute   L/R = gain");
+    vita2d_pgf_draw_text(font, SCREEN_W - 170, SCREEN_H - 52,
+                         RGBA8(170, 170, 180, 255), 0.8f, "by Elisalien");
     vita2d_pgf_draw_text(font, x, SCREEN_H - 30, RGBA8(150, 150, 160, 255),
                          0.85f, "START = quitter");
 }

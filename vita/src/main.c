@@ -50,6 +50,18 @@ int main(void)
     v2m_config_load(&cfg);
     sceIoMkdir("ux0:data/vita2mic", 0777);
 
+    /* Ouvrir le micro AVANT vita2d (ordre recommande par le sample vitasdk). */
+    V2M_Audio audio;
+    int audio_ok = 0;
+    int open_ret = v2m_audio_open(&audio, cfg.grain, cfg.sample_rate);
+    if (open_ret == 0) {
+        audio_ok = 1;
+        audio.gain = cfg.gain;
+        audio.muted = cfg.muted;
+    } else {
+        audio.open_error = open_ret;
+    }
+
     vita2d_init();
     vita2d_set_clear_color(RGBA8(0x10, 0x10, 0x14, 0xFF));
     vita2d_pgf *font = vita2d_load_default_pgf();
@@ -60,17 +72,6 @@ int main(void)
         v2m_net_local_ip(local_ip, sizeof(local_ip));
 
     int http_ok = net_ok && (httpd_start(&cfg, cfg.http_port) == 0);
-
-    V2M_Audio audio;
-    int audio_ok = 0;
-    int open_ret = v2m_audio_open(&audio, cfg.grain, cfg.sample_rate);
-    if (open_ret == 0) {
-        audio_ok = 1;
-    } else {
-        audio.open_error = open_ret;
-    }
-    audio.gain = cfg.gain;
-    audio.muted = cfg.muted;
 
     V2M_Transport transport;
     V2M_TransportConfig tcfg;
@@ -132,8 +133,11 @@ int main(void)
                                      1, 16, V2M_CODEC_PCM_S16LE);
         }
 
-        if (audio_ok)
+        if (audio_ok) {
             v2m_audio_read(&audio);
+            if ((audio.reads_ok & 31u) == 0)
+                v2m_audio_poll_hw_status(&audio);
+        }
 
         if (streaming && transport_ok && audio_ok) {
             int r = transport.send_audio(&transport, audio.buffer,
